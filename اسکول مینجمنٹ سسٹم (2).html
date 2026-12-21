@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>اسکول مینجمنٹ سسٹم</title>
+<meta name="claude:search" content="School management system with tabs for student admission, fee collection, exam results across 11 subjects plus one optional extra subject, daily attendance, teacher records with salaries, and notice board, with PDF downloads of every list, result cards and a full backup file. Users add students, record monthly fee payments with balances, and enter subject marks to get totals, percentage and grade. Looks like a simple Urdu school admin dashboard.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--text:#1d2330;--mute:#667085;--line:#e1e4ea;--pri:#0f766e;--priText:#fff;--bad:#b42318;--ok:#067647;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161c;--card:#1b212a;--text:#e8ebf0;--mute:#98a2b3;--line:#2c3441;--pri:#2dd4bf;--priText:#06231f;--bad:#f97066;--ok:#4ade80}}
+:root[data-theme="dark"]{--bg:#12161c;--card:#1b212a;--text:#e8ebf0;--mute:#98a2b3;--line:#2c3441;--pri:#2dd4bf;--priText:#06231f;--bad:#f97066;--ok:#4ade80}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Nastaliq Urdu","Jameel Noori Nastaleeq",system-ui,sans-serif;line-height:1.9}
+header{background:var(--pri);color:var(--priText);padding:14px 16px;text-align:center}
+.lg{display:block;margin:0 auto 4px}
+header h1{margin:0;font-size:1.15rem}header p{margin:0;font-size:.8rem;opacity:.9}
+nav{display:flex;gap:6px;padding:10px;overflow-x:auto;position:sticky;top:0;background:var(--bg);z-index:5}
+nav button{flex:1 0 auto;padding:8px 12px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;font:inherit;cursor:pointer}
+nav button.on{background:var(--pri);color:var(--priText);border-color:var(--pri)}
+main{max-width:760px;margin:0 auto;padding:0 10px 30px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+h2{font-size:1rem;margin:0 0 8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label{display:block;font-size:.8rem;color:var(--mute)}
+input,select{width:100%;padding:7px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--text);font:inherit}
+.btn{margin-top:10px;padding:8px 16px;border:0;border-radius:8px;background:var(--pri);color:var(--priText);font:inherit;cursor:pointer}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{padding:6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--mute);font-weight:600}
+.bad{color:var(--bad)}.ok{color:var(--ok)}
+.stats{display:flex;gap:8px;margin-bottom:12px}
+.stats div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;font-size:.8rem;color:var(--mute)}
+.stats b{display:block;font-size:1.1rem;color:var(--text)}
+.note{font-size:.75rem;color:var(--mute);text-align:center}
+#rcpt:empty,#rcard:empty,#gMsg:empty{display:none}
+#gMsg{position:fixed;bottom:12px;left:12px;right:12px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px;z-index:9;text-align:center}
+@media print{.noprint{display:none}body *{visibility:hidden}header,nav,.stats,section:not(.on){display:none}#rcpt,#rcpt *{visibility:visible}#rcpt{position:absolute;top:0;right:0;left:0;border:0}}
+</style>
+</head>
+<body>
+<header><img class="lg" alt="" style="height:54px"><h1>نیلم ایجوکیشنل مڈل پبلک سکول کٹن</h1><p>اسکول مینجمنٹ سسٹم</p></header>
+<nav>
+<button class="on" data-t="adm">داخلہ</button>
+<button data-t="fee">فیس</button>
+<button data-t="res">نتیجہ</button>
+<button data-t="att">حاضری</button>
+<button data-t="tea">اساتذہ</button>
+<button data-t="nts">اعلانات</button>
+</nav>
+<main>
+<div class="stats">
+<div><b id="sN">0</b>کل طلبہ</div>
+<div><b id="sP">0</b>وصول فیس</div>
+<div><b id="sD" class="bad">0</b>بقایا</div>
+</div>
+
+<div id="gMsg" class="bad"></div>
+<section id="adm" class="on">
+<div class="card"><h2>نیا داخلہ</h2>
+<div class="grid">
+<div><label>طالب علم کا نام</label><input id="aName"></div>
+<div><label>والد کا نام</label><input id="aFather"></div>
+<div><label>کلاس</label><select id="aClass"></select></div>
+<div><label>رول نمبر</label><input id="aRoll"></div>
+<div><label>والدین کا فون نمبر</label><input id="aPhone" inputmode="tel"></div>
+<div><label>داخلہ فیس</label><input id="aFee" type="number" value="500"></div>
+<div><label>تاریخ داخلہ</label><input id="aDate" type="date"></div>
+</div>
+<button class="btn" onclick="addStudent()">داخلہ محفوظ کریں</button></div>
+<div class="card"><h2>طلبہ کی فہرست</h2><div class="tw"><table id="tStu"></table></div><button class="btn" onclick="dlT('tStu','طلبہ کی فہرست')">PDF ڈاؤن لوڈ کریں</button></div>
+</section>
+
+<section id="fee">
+<div class="card"><h2>فیس وصولی</h2>
+<div class="grid">
+<div><label>طالب علم</label><select id="fStu"></select></div>
+<div><label>فیس کی قسم</label><select id="fTyp"><option value="M">ماہانہ فیس</option><option value="A">داخلہ فیس</option></select></div>
+<div><label>مہینہ (ماہانہ فیس کے لیے)</label><select id="fMon"></select></div>
+<div><label>ماہانہ فیس</label><input id="fAmt" type="number" value="800"></div>
+<div><label>ادا کی گئی رقم</label><input id="fPaid" type="number" value="800"></div>
+</div>
+<button class="btn" onclick="addFee()">رسید بنائیں</button> <button class="btn" style="background:var(--bad);color:#fff" onclick="addFee(true)">بقایا درج کریں (0 ادا)</button><button class="btn" style="background:var(--mute);color:#fff" onclick="bulkUnpaid()">اس مہینے کے جن بچوں کا ریکارڈ نہیں، سب کا بقایا درج کریں</button><div id="fMsg" class="bad"></div></div>
+<div class="card" id="rcpt"></div>
+<div class="card"><h2>فیس ریکارڈ (ہر رسید الگ)</h2><div class="tw"><table id="tFee"></table></div><button class="btn" onclick="dlT('tFee','فیس ریکارڈ',1)">PDF ڈاؤن لوڈ کریں</button></div>
+<div class="card"><h2>طالب علم وار حساب</h2><div class="tw"><table id="tLed"></table></div><button class="btn" onclick="dlT('tLed','طالب علم وار حساب',1)">PDF ڈاؤن لوڈ کریں</button></div>
+</section>
+
+<section id="res">
+<div class="card"><h2>نتیجہ درج کریں</h2><p class="note">جو مضمون نہ ہو اسے خالی چھوڑ دیں، وہ شمار نہیں ہوگا۔</p>
+<div class="grid">
+<div><label>طالب علم</label><select id="rStu"></select></div>
+<div><label>امتحان</label><select id="rExam"><option>پہلا سہ ماہی</option><option>ششماہی</option><option>سالانہ</option></select></div>
+<div><label>کل نمبر (ہر مضمون)</label><input id="rTot" type="number" value="100"></div>
+</div>
+<div class="grid" id="subs" style="margin-top:8px"></div>
+<button class="btn" onclick="addResult()">نتیجہ محفوظ کریں</button></div>
+<div class="card"><h2>رزلٹ کارڈ</h2><div class="tw"><table id="tRes"></table></div><button class="btn" onclick="dlT('tRes','نتائج',1)">PDF ڈاؤن لوڈ کریں</button></div>
+<div class="card" id="rcard"></div>
+</section>
+<section id="att">
+<div class="card"><h2>روزانہ حاضری</h2>
+<div class="grid"><div><label>کلاس</label><select id="attC" onchange="renderAtt()"></select></div><div><label>تاریخ</label><input id="attD" type="date" onchange="renderAtt()"></div></div>
+<div class="tw"><table id="tAttList"></table></div>
+<button class="btn" onclick="saveAtt()">حاضری محفوظ کریں</button></div>
+<div class="card"><h2>حاضری رپورٹ</h2><div class="tw"><table id="tAttRep"></table></div><button class="btn" onclick="dlT('tAttRep','حاضری رپورٹ')">PDF ڈاؤن لوڈ کریں</button></div>
+</section>
+
+<section id="tea">
+<div class="card"><h2>استاد کا اندراج</h2>
+<div class="grid"><div><label>نام</label><input id="pName"></div><div><label>مضمون</label><input id="pSub"></div><div><label>فون</label><input id="pPh" inputmode="tel"></div><div><label>ماہانہ تنخواہ</label><input id="pSal" type="number" value="15000"></div></div>
+<button class="btn" onclick="addTea()">محفوظ کریں</button></div>
+<div class="card"><h2>اساتذہ کی فہرست</h2><div class="tw"><table id="tTea"></table></div><button class="btn" onclick="dlT('tTea','اساتذہ کی فہرست')">PDF ڈاؤن لوڈ کریں</button></div>
+</section>
+
+<section id="nts">
+<div class="card"><h2>نیا اعلان</h2>
+<label>عنوان</label><input id="nTitle">
+<label>تفصیل</label><input id="nText">
+<button class="btn" onclick="addNot()">اعلان لگائیں</button></div>
+<div id="lNot"></div>
+</section>
+
+<div class="card"><h2>بیک اپ</h2><button class="btn" onclick="dlBackup()">سارا ریکارڈ ڈاؤن لوڈ کریں (بیک اپ)</button>
+<label style="margin-top:10px">بیک اپ فائل سے ریکارڈ واپس لائیں</label><input type="file" accept=".json" onchange="loadBackup(this)"></div>
+<p class="note">ڈیٹا اسی ڈیوائس کے براؤزر میں محفوظ ہوتا ہے۔ باقاعدگی سے "بیک اپ" ڈاؤن لوڈ کر کے رکھیں۔</p>
+</main>
+<script>
+var CL=["پلے گروپ","نرسری","پریپ","پہلی","دوسری","تیسری","چوتھی","پانچویں","چھٹی","ساتویں","آٹھویں"];
+var MO=["اپریل","مئی","جون","جولائی","اگست","ستمبر","اکتوبر","نومبر","دسمبر","جنوری","فروری","مارچ"];
+var SUB=["اردو","انگلش","ریاضی","سائنس","اسلامیات","تاریخ","جغرافیہ","ڈرائنگ","کمپیوٹر","عربی","فہم القرآن"];
+var D={stu:[],fee:[],res:[]};
+try{var raw=localStorage.getItem("schoolDemo");if(raw){D=JSON.parse(raw)}}catch(e){}
+D.att=D.att||[];D.tea=D.tea||[];D.not=D.not||[];
+function save(){try{localStorage.setItem("schoolDemo",JSON.stringify(D))}catch(e){}}
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function opts(a){return a.map(function(x,i){return "<option value='"+i+"'>"+x+"</option>"}).join("")}
+$("aClass").innerHTML=opts(CL);$("fMon").innerHTML=opts(MO);
+$("aDate").value=new Date().toISOString().slice(0,10);
+$("subs").innerHTML=SUB.map(function(s,i){return "<div><label>"+s+"</label><input type='number' min='0' max='100' id='m"+i+"'></div>"}).join("")+"<div><label>دیگر مضمون (اختیاری) کا نام</label><input id='mOn'></div><div><label>دیگر مضمون کے نمبر</label><input type='number' min='0' max='100' id='mOv'></div>";
+document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){
+document.querySelectorAll("nav button,section").forEach(function(x){x.classList.remove("on")});
+b.classList.add("on");$(b.dataset.t).classList.add("on")}});
+function stuOpts(){return D.stu.length?D.stu.map(function(s){return "<option value='"+s.id+"'>"+esc(s.name)+" ("+s.id+")</option>"}).join(""):"<option value=''>پہلے داخلہ کریں</option>"}
+function addStudent(){
+var n=$("aName").value.trim();if(!n){alert;return}
+var id=D.stu.length+1;
+D.stu.push({id:id,roll:$("aRoll").value.trim(),name:n,father:$("aFather").value.trim(),cls:+$("aClass").value,phone:$("aPhone").value.trim(),date:$("aDate").value});
+var f=+$("aFee").value||0;
+if(f>0)D.fee.push({rno:nextR(),sid:id,typ:"A",mon:"داخلہ فیس",due:f,paid:f,date:$("aDate").value});
+["aName","aFather","aPhone","aRoll"].forEach(function(i){$(i).value=""});
+save();render()}
+function nextR(){return D.fee.reduce(function(m,f,i){return Math.max(m,f.rno||i+1)},0)+1}
+function addFee(unpaid){
+var sid=+$("fStu").value;if(!sid)return;
+var ty=$("fTyp").value,mon=ty=="A"?"داخلہ فیس":MO[+$("fMon").value],msg=$("fMsg");
+var due=+$("fAmt").value||0,amt=unpaid===true?0:(+$("fPaid").value||0),today=new Date().toISOString().slice(0,10);
+var ex=D.fee.filter(function(f){return f.sid==sid&&f.mon==mon&&f.due>0})[0];
+msg.textContent="";
+if(ex&&ex.paid>=ex.due){msg.textContent="اس طالب علم کی "+mon+" پہلے ادا ہو چکی ہے (رسید نمبر "+(ex.rno||"-")+")";return}
+if(ex){
+if(unpaid===true){msg.textContent=mon+" کا بقایا پہلے درج ہے۔ رقم وصول کرنے کے لیے ادا کی گئی رقم لکھ کر رسید بنائیں";return}
+amt=Math.min(amt,ex.due-ex.paid);ex.paid+=amt;ex.last=amt;ex.rno=nextR();ex.date=today;
+showR(D.fee.indexOf(ex));save();render();return}
+D.fee.push({rno:nextR(),sid:sid,typ:ty,mon:mon,due:due,paid:amt,last:amt,date:today});
+showR(D.fee.length-1);save();render()}
+var curR=0;
+function showR(i){
+var f=D.fee[i];if(!f)return;curR=f.rno||i+1;
+var s=D.stu.filter(function(x){return x.id==f.sid})[0]||{name:"-",father:"",cls:0};
+var bal=Math.max(f.due-f.paid,0),last=f.last!==undefined?f.last:f.paid;
+$("rcpt").innerHTML="<div style='position:relative;border:2px solid var(--text);border-radius:8px;padding:12px'><img src='"+LOGO+"' style='position:absolute;left:50%;top:50%;width:55%;transform:translate(-50%,-50%);opacity:.07'>"+lh("var(--pri)")+"<p style='text-align:center;margin:0;font-weight:bold'>"+(last==0?"فیس بقایا کی پرچی":"فیس کی رسید")+"</p><table><tr><td>رسید نمبر</td><td>"+curR+"</td><td>تاریخ</td><td>"+(f.date||"-")+"</td></tr><tr><td>نام</td><td>"+esc(s.name)+"</td><td>والد</td><td>"+esc(s.father)+"</td></tr><tr><td>کلاس</td><td>"+CL[s.cls]+"</td><td>مد</td><td>"+f.mon+"</td></tr><tr><td>واجب</td><td>"+f.due+"</td><td>اس بار ادا</td><td>"+last+"</td></tr><tr><td>کل ادا</td><td>"+f.paid+"</td><td>بقایا</td><td class='"+(bal>0?"bad":"ok")+"'><b>"+bal+"</b></td></tr></table><p style='margin:24px 0 0'>دستخط: ____________</p></div><button class='btn noprint' onclick='dlR()'>رسید PDF ڈاؤن لوڈ کریں</button>"}
+function bulkUnpaid(){
+var mon=MO[+$("fMon").value],due=+$("fAmt").value||0,n=0,today=new Date().toISOString().slice(0,10);
+if(!due){$("fMsg").textContent="پہلے ماہانہ فیس کی رقم لکھیں";return}
+D.stu.forEach(function(st){if(!D.fee.some(function(f){return f.sid==st.id&&f.mon==mon})){D.fee.push({rno:nextR(),sid:st.id,typ:"M",mon:mon,due:due,paid:0,last:0,date:today});n++}});
+$("fMsg").textContent=n+" طلبہ کا "+mon+" کا بقایا درج ہو گیا";save();render()}
+function rc(r){var tot=r.tot||100,m=r.m.map(function(x){return typeof x=="number"?{n:"",v:x}:x}),t=m.reduce(function(a,b){return a+b.v},0);return{m:m,tot:tot,t:t,p:t*100/(m.length*tot),pass:m.every(function(x){return x.v>=tot*0.33})}}
+var curC=0;
+var stampOn=true;
+function toggleStamp(el){stampOn=el.checked;showCard(curC)}
+function setStamp(inp){var f=inp.files[0];if(!f)return;var im=new Image(),rd=new FileReader();
+rd.onload=function(){im.onload=function(){var k=Math.min(1,240/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);D.stamp=c.toDataURL("image/png");save();showCard(curC)};im.src=rd.result};rd.readAsDataURL(f)}
+function showCard(i){
+var r=D.res[i];if(!r)return;curC=i;var c=rc(r);
+var s=D.stu.filter(function(x){return x.id==r.sid})[0]||{id:"-",name:"-",father:"",cls:0};
+var sm=stampOn?(D.stamp?"<img src='"+D.stamp+"' style='height:70px;display:block;margin:0 auto 2px'>":"<div style='width:64px;height:64px;border:2px dashed currentColor;border-radius:50%;margin:0 auto 4px;font-size:12px;line-height:60px;opacity:.6'>مہر</div>"):"";
+var next=CL[s.cls+1],ann=r.exam=="سالانہ";
+var st=c.pass?(ann&&next?"طالب علم سالانہ امتحان میں کامیاب قرار دیا جاتا ہے اور اگلی جماعت ("+next+") میں ترقی دی جاتی ہے۔":"طالب علم امتحان میں کامیاب قرار دیا جاتا ہے۔"):"طالب علم امتحان میں کامیاب نہیں ہوا، اسے مزید محنت کی ضرورت ہے۔";
+var sg=function(t,x){return "<div style='width:42%;text-align:center'>"+x+"<div style='border-top:1px solid currentColor;padding-top:4px'>"+t+"</div></div>"};
+$("rcard").innerHTML=lh("var(--pri)")+"<div class='noprint' style='margin-bottom:8px'><label style='display:inline'><input type='checkbox' style='width:auto' "+(stampOn?"checked":"")+" onchange='toggleStamp(this)'> پرنسپل کی مہر شامل کریں</label> <input type='file' accept='image/*' onchange='setStamp(this)'><span class='note'> (مہر کی تصویر اپ لوڈ کریں، ورنہ خالی خانہ آئے گا)</span></div><div id='rcIn'><table><tr><td>نام</td><td>"+esc(s.name)+"</td><td>والد کا نام</td><td>"+esc(s.father)+"</td></tr><tr><td>رول نمبر</td><td>"+esc(s.roll||"-")+"</td><td>داخلہ نمبر</td><td>"+s.id+"</td></tr><tr><td>کلاس</td><td>"+CL[s.cls]+"</td><td>امتحان</td><td>"+esc(r.exam)+"</td></tr></table><table style='margin-top:8px'><tr><th>نمبر شمار</th><th>مضمون</th><th>کل نمبر</th><th>حاصل کردہ نمبر</th><th>فیصد</th><th>نتیجہ</th></tr>"+c.m.map(function(x,k){var ok=x.v>=c.tot*0.33;return "<tr><td>"+(k+1)+"</td><td>"+esc(x.n)+"</td><td>"+c.tot+"</td><td>"+x.v+"</td><td>"+(x.v*100/c.tot).toFixed(1)+"%</td><td class='"+(ok?"ok":"bad")+"'>"+(ok?"پاس":"فیل")+"</td></tr>"}).join("")+"<tr><th colspan='2'>میزان</th><th>"+c.m.length*c.tot+"</th><th>"+c.t+"</th><th>"+c.p.toFixed(1)+"%</th><th class='"+(c.pass?"ok":"bad")+"'>"+(c.pass?"پاس":"فیل")+"</th></tr></table><p style='margin:8px 0 0'>گریڈ: <b>"+grade(c.p)+"</b></p><p style='margin:4px 0 0'>"+st+"</p><div style='display:flex;justify-content:space-between;align-items:flex-end;margin-top:44px'>"+sg("دستخط کنٹرولر امتحانات","")+sg("دستخط پرنسپل",sm)+"</div></div><button class='btn' onclick='dlCard()'>رزلٹ کارڈ PDF ڈاؤن لوڈ کریں</button>"}
+function dlCard(){var el=$("rcIn");if(el)pdfOf(el.innerHTML,"result-card-"+(curC+1),"رزلٹ کارڈ — "+D.res[curC].exam)}
+function dlT(id,title,drop){var t=$(id).cloneNode(true);
+t.querySelectorAll("button,a").forEach(function(e){e.remove()});
+if(drop)t.querySelectorAll("tr").forEach(function(r){if(r.lastElementChild)r.removeChild(r.lastElementChild)});
+pdfOf(t.outerHTML,"school-"+id,title)}
+async function pdfOf(inner,fname,title){
+var m=$("gMsg");
+if(!DL){try{DL=await claude.use("downloads")}catch(e){}}
+if(!DL||!window.html2canvas||!window.jspdf){m.textContent="یہاں PDF ڈاؤن لوڈ دستیاب نہیں۔ مینو سے Export → PDF استعمال کریں";return}
+m.textContent="PDF بن رہی ہے...";
+var box=document.createElement("div");
+box.style.cssText="position:fixed;left:-9999px;top:0;width:760px;padding:14px;background:#fff;color:#000;direction:rtl;font-family:'Noto Nastaliq Urdu','Jameel Noori Nastaleeq',system-ui,sans-serif;line-height:1.8";
+box.innerHTML="<style>table{width:100%;border-collapse:collapse;font-size:14px}td,th{border:1px solid #999;padding:5px;text-align:right}h2{font-size:20px;text-align:center;margin:0}h3{text-align:center;margin:0 0 8px}.bad{color:#b42318}.ok{color:#067647}</style>"+lh("#12307a")+"<h3>"+title+"</h3>"+inner;
+document.body.appendChild(box);
+try{
+var cv=await html2canvas(box,{scale:2,backgroundColor:"#ffffff"});
+var pdf=new window.jspdf.jsPDF({unit:"mm",format:"a4"});
+var k=cv.width/190,sh=Math.floor(277*k);
+for(var y=0,pg=0;y<cv.height;y+=sh,pg++){
+var c2=document.createElement("canvas");c2.width=cv.width;c2.height=Math.min(sh,cv.height-y);
+c2.getContext("2d").drawImage(cv,0,y,cv.width,c2.height,0,0,cv.width,c2.height);
+if(pg)pdf.addPage();
+pdf.addImage(c2.toDataURL("image/png"),"PNG",10,10,190,c2.height/k)}
+await DL.save({filename:fname+".pdf",data:pdf.output("arraybuffer")});
+m.textContent=""}catch(e){m.textContent="PDF ڈاؤن لوڈ نہیں ہو سکی"}
+box.remove()}
+async function dlBackup(){var m=$("gMsg");
+if(!DL){try{DL=await claude.use("downloads")}catch(e){}}
+if(!DL){m.textContent="یہاں ڈاؤن لوڈ دستیاب نہیں";return}
+try{await DL.save({filename:"school-backup-"+new Date().toISOString().slice(0,10)+".json",data:JSON.stringify(D)});m.textContent=""}catch(e){m.textContent="بیک اپ ڈاؤن لوڈ نہیں ہو سکا"}}
+function loadBackup(inp){var f=inp.files[0];if(!f)return;var r=new FileReader();
+r.onload=function(){try{var o=JSON.parse(r.result);if(!o.stu)throw 1;D=o;D.fee=D.fee||[];D.res=D.res||[];D.att=D.att||[];D.tea=D.tea||[];D.not=D.not||[];save();render();$("gMsg").textContent="بیک اپ بحال ہو گیا"}catch(e){$("gMsg").textContent="یہ فائل درست بیک اپ نہیں"}};r.readAsText(f)}
+var LOGO="data:image/svg+xml;utf8,"+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='47' fill='#12307a'/><circle cx='50' cy='50' r='45' fill='none' stroke='#d4a935' stroke-width='3'/><circle cx='50' cy='50' r='39' fill='none' stroke='#d4a935' stroke-width='0.8'/><path d='M19 62 L38 36 L50 51 L63 31 L81 62 Z' fill='#4f86e8'/><path d='M63 31 L69 40 L63 37 L57 40 Z' fill='#fff'/><path d='M38 36 L43 43 L38 41 L33 43 Z' fill='#fff'/><path d='M50 77 Q36 70 22 74 L22 63 Q36 59 50 65 Q64 59 78 63 L78 74 Q64 70 50 77 Z' fill='#fff'/><path d='M50 65 L50 77' stroke='#12307a' stroke-width='1.5'/><path d='M50 12 L55 19 L50 26 L45 19 Z' fill='#d4a935'/></svg>").replace(/'/g,"%27");
+document.querySelectorAll(".lg").forEach(function(i){i.src=LOGO});
+function lh(c){return "<div style='display:flex;align-items:center;gap:10px;border-bottom:2px solid "+c+";padding-bottom:6px;margin-bottom:8px'><img src='"+LOGO+"' style='height:64px'><div style='flex:1;text-align:center'><div style='font-size:20px;font-weight:bold;color:"+c+"'>نیلم ایجوکیشنل مڈل پبلک سکول کٹن</div><div style='font-size:11px;direction:ltr;color:"+c+"'>NEELUM EDUCATIONAL MIDDLE PUBLIC SCHOOL, KUTTAN</div></div></div>"}
+var DL=null;
+async function dlR(){
+var el=$("rcpt").firstElementChild,m=$("fMsg");if(!el)return;
+if(!DL){try{DL=await claude.use("downloads")}catch(e){}}
+if(!DL||!window.html2canvas||!window.jspdf){m.textContent="یہاں PDF ڈاؤن لوڈ دستیاب نہیں۔ مینو سے Export → PDF استعمال کریں";return}
+m.textContent="PDF بن رہی ہے...";
+var box=document.createElement("div");
+box.style.cssText="position:fixed;left:-9999px;top:0;width:520px;padding:10px;background:#fff;color:#000;direction:rtl;font-family:'Noto Nastaliq Urdu','Jameel Noori Nastaleeq',system-ui,sans-serif;line-height:1.9";
+box.innerHTML="<style>.pr table{width:100%;border-collapse:collapse}.pr td{border:1px solid #999;padding:6px;text-align:right}.pr h2{font-size:18px;margin:0 0 6px}</style><div class='pr'>"+el.outerHTML.replace(/var\(--text\)/g,"#000").replace(/var\(--pri\)/g,"#12307a").replace(/class='bad'/g,"style='color:#b42318'").replace(/class='ok'/g,"style='color:#067647'")+"</div>";
+document.body.appendChild(box);
+try{
+var cv=await html2canvas(box,{scale:2,backgroundColor:"#ffffff"});
+var J=window.jspdf.jsPDF,pdf=new J({unit:"mm",format:"a5"});
+var w=128,h=w*cv.height/cv.width;
+pdf.addImage(cv.toDataURL("image/png"),"PNG",10,10,w,h);
+await DL.save({filename:"receipt-"+curR+".pdf",data:pdf.output("arraybuffer")});
+m.textContent=""}catch(e){m.textContent="PDF ڈاؤن لوڈ نہیں ہو سکی"}
+box.remove()}
+function grade(p){return p>=80?"A+":p>=70?"A":p>=60?"B":p>=50?"C":p>=40?"D":"F"}
+function addResult(){
+var sid=+$("rStu").value;if(!sid)return;
+var tot=+$("rTot").value||100;var m=[];SUB.forEach(function(s,i){var v=$("m"+i).value;if(v!=="")m.push({n:s,v:Math.min(tot,Math.max(0,+v))})});
+var on=$("mOn").value.trim(),ov=$("mOv").value;if(on&&ov!=="")m.push({n:on,v:Math.min(tot,Math.max(0,+ov))});
+if(!m.length)return;
+D.res.push({sid:sid,exam:$("rExam").value,tot:tot,m:m});
+SUB.forEach(function(s,i){$("m"+i).value=""});$("mOn").value="";$("mOv").value="";
+save();render()}
+function nm(id){var s=D.stu.filter(function(x){return x.id==id})[0];return s?esc(s.name):"-"}
+function render(){
+$("tStu").innerHTML="<tr><th>داخلہ نمبر</th><th>رول نمبر</th><th>نام</th><th>والد</th><th>کلاس</th><th>فون</th></tr>"+
+D.stu.map(function(s){return "<tr><td>"+s.id+"</td><td>"+esc(s.roll||"-")+"</td><td>"+esc(s.name)+"</td><td>"+esc(s.father)+"</td><td>"+CL[s.cls]+"</td><td>"+esc(s.phone)+"</td></tr>"}).join("");
+var so=stuOpts();$("fStu").innerHTML=so;$("rStu").innerHTML=so;
+var tp=0,td=0;
+$("tFee").innerHTML="<tr><th>رسید</th><th>طالب علم</th><th>مد</th><th>واجب</th><th>ادا</th><th>بقایا</th><th></th></tr>"+
+D.fee.map(function(f,i){var b=f.due-f.paid;tp+=f.paid;td+=Math.max(b,0);
+return "<tr><td>"+(f.rno||i+1)+"</td><td>"+nm(f.sid)+"</td><td>"+f.mon+"</td><td>"+f.due+"</td><td>"+f.paid+"</td><td class='"+(b>0?"bad":"ok")+"'>"+Math.max(b,0)+"</td><td><button class='btn' style='margin:0;padding:2px 8px' onclick='showR("+i+")'>رسید</button></td></tr>"}).join("");
+$("tLed").innerHTML="<tr><th>طالب علم</th><th>کلاس</th><th>والدین کا نمبر</th><th>کل ادا</th><th>کل بقایا</th><th>بقایا مہینے</th><th>پیغام</th></tr>"+D.stu.map(function(st){var p=0,d=0,m=[];
+D.fee.forEach(function(f){if(f.sid==st.id){p+=f.paid;var b=Math.max(f.due-f.paid,0);d+=b;if(b>0)m.push(f.mon)}});
+var msg="السلام علیکم! نیلم ایجوکیشنل مڈل پبلک سکول کٹن کی طرف سے اطلاع ہے کہ "+st.name+" (کلاس "+CL[st.cls]+") کی فیس کا بقایا "+d+" روپے ہے ("+m.join("، ")+")۔ براہ کرم جلد ادا کر دیں۔ شکریہ";
+var ph=String(st.phone||"").replace(/\D/g,"");if(ph.charAt(0)=="0")ph="92"+ph.slice(1);
+var act=(d>0&&ph)?"<a href='https://wa.me/"+ph+"?text="+encodeURIComponent(msg)+"' target='_blank' rel='noopener'>واٹس ایپ</a> | <a href='sms:+"+ph+"?&body="+encodeURIComponent(msg)+"'>SMS</a>":"-";
+return "<tr><td>"+esc(st.name)+"</td><td>"+CL[st.cls]+"</td><td>"+esc(st.phone||"-")+"</td><td>"+p+"</td><td class='"+(d>0?"bad":"ok")+"'>"+d+"</td><td style='white-space:normal'>"+(m.join("، ")||"-")+"</td><td>"+act+"</td></tr>"}).join("");
+$("tRes").innerHTML="<tr><th>طالب علم</th><th>امتحان</th><th>مضامین</th><th>کل</th><th>%</th><th>گریڈ</th><th>نتیجہ</th><th></th></tr>"+
+D.res.map(function(r,i){var c=rc(r);
+return "<tr><td>"+nm(r.sid)+"</td><td>"+esc(r.exam)+"</td><td style='white-space:normal;min-width:220px'>"+c.m.map(function(x){return "<span class='"+(x.v<c.tot*0.33?"bad":"")+"'>"+esc(x.n)+" "+x.v+"</span>"}).join("، ")+"</td><td>"+c.t+"/"+c.m.length*c.tot+"</td><td>"+c.p.toFixed(1)+"</td><td>"+grade(c.p)+"</td><td class='"+(c.pass?"ok":"bad")+"'>"+(c.pass?"پاس":"فیل")+"</td><td><button class='btn' style='margin:0;padding:2px 8px' onclick='showCard("+i+")'>کارڈ</button></td></tr>"}).join("");
+renderAtt();renderTea();renderNot();$("sN").textContent=D.stu.length;$("sP").textContent=tp;$("sD").textContent=td}
+var ST=[["P","حاضر"],["A","غیر حاضر"],["L","رخصت"]];
+function renderAtt(){
+var c=+$("attC").value||0,dt=$("attD").value;
+var ss=D.stu.filter(function(s){return s.cls==c});
+var ex=D.att.filter(function(a){return a.date==dt&&a.cls==c})[0];
+$("tAttList").innerHTML="<tr><th>نام</th><th>حاضری</th></tr>"+(ss.length?ss.map(function(s){var v=ex&&ex.rec[s.id]||"P";
+return "<tr><td>"+esc(s.name)+"</td><td><select class='ats' data-id='"+s.id+"'>"+ST.map(function(o){return "<option value='"+o[0]+"'"+(v==o[0]?" selected":"")+">"+o[1]+"</option>"}).join("")+"</select></td></tr>"}).join(""):"<tr><td>اس کلاس میں کوئی طالب علم نہیں</td></tr>");
+$("tAttRep").innerHTML="<tr><th>نام</th><th>کلاس</th><th>حاضر</th><th>غیر حاضر</th><th>رخصت</th><th>%</th></tr>"+D.stu.map(function(s){var p=0,a=0,l=0;
+D.att.forEach(function(x){var v=x.rec[s.id];if(v=="P")p++;else if(v=="A")a++;else if(v=="L")l++});var t=p+a+l;
+return "<tr><td>"+esc(s.name)+"</td><td>"+CL[s.cls]+"</td><td>"+p+"</td><td class='bad'>"+a+"</td><td>"+l+"</td><td>"+(t?Math.round(p*100/t):0)+"%</td></tr>"}).join("")}
+function saveAtt(){
+var c=+$("attC").value,dt=$("attD").value;if(!dt)return;var rec={};
+document.querySelectorAll(".ats").forEach(function(e){rec[e.dataset.id]=e.value});
+D.att=D.att.filter(function(a){return !(a.date==dt&&a.cls==c)});D.att.push({date:dt,cls:c,rec:rec});save();render()}
+function addTea(){
+var n=$("pName").value.trim();if(!n)return;
+D.tea.push({name:n,sub:$("pSub").value.trim(),phone:$("pPh").value.trim(),sal:+$("pSal").value||0});
+["pName","pSub","pPh"].forEach(function(i){$(i).value=""});save();render()}
+function renderTea(){var t=0;
+$("tTea").innerHTML="<tr><th>نام</th><th>مضمون</th><th>فون</th><th>تنخواہ</th></tr>"+D.tea.map(function(x){t+=x.sal;
+return "<tr><td>"+esc(x.name)+"</td><td>"+esc(x.sub)+"</td><td>"+esc(x.phone)+"</td><td>"+x.sal+"</td></tr>"}).join("")+"<tr><th colspan='3'>کل ماہانہ تنخواہ</th><th>"+t+"</th></tr>"}
+function addNot(){
+var t=$("nTitle").value.trim();if(!t)return;
+D.not.unshift({t:t,x:$("nText").value.trim(),d:new Date().toISOString().slice(0,10)});
+$("nTitle").value="";$("nText").value="";save();render()}
+function delNot(i){D.not.splice(i,1);save();render()}
+function renderNot(){
+$("lNot").innerHTML=D.not.map(function(n,i){return "<div class='card'><b>"+esc(n.t)+"</b> <span class='note'>"+n.d+"</span><div>"+esc(n.x)+"</div><button class='btn' onclick='delNot("+i+")'>حذف</button></div>"}).join("")}
+$("attC").innerHTML=opts(CL);$("attD").value=new Date().toISOString().slice(0,10);
+render();
+</script>
+</body>
+</html>
