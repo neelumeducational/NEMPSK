@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اسکول کا لوگو</title>
+<style>
+body{margin:0;font-family:"Noto Nastaliq Urdu",system-ui,sans-serif;background:#f5f6f8;color:#1d2330;text-align:center;padding:16px;line-height:2}
+.c{background:#fff;border:1px solid #e1e4ea;border-radius:12px;max-width:460px;margin:0 auto 16px;padding:16px}
+img{max-width:100%;height:auto}
+a,button{display:inline-block;margin:4px;padding:8px 16px;border:0;border-radius:8px;background:#12307a;color:#fff;font:inherit;text-decoration:none;cursor:pointer}
+</style>
+</head>
+<body>
+<h2>نیلم ایجوکیشنل مڈل پبلک سکول کٹن</h2>
+<div class="c">
+<img id="i1" src="logo.svg" width="220" alt="logo">
+<div><a href="logo.svg" download="school-logo.svg">SVG ڈاؤن لوڈ</a><button onclick="png('i1','school-logo.png',800,800)">PNG ڈاؤن لوڈ</button></div>
+</div>
+<div class="c">
+<img id="i2" src="logo-with-name.svg" width="300" alt="logo with name">
+<div><a href="logo-with-name.svg" download="school-logo-with-name.svg">SVG ڈاؤن لوڈ</a><button onclick="png('i2','school-logo-with-name.png',840,1040)">PNG ڈاؤن لوڈ</button></div>
+</div>
+<p><a href="index.html">سکول سسٹم کھولیں</a></p>
+<script>
+function png(id,name,w,h){
+var im=document.getElementById(id),c=document.createElement("canvas");
+c.width=w;c.height=h;var x=c.getContext("2d");
+x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
+c.toBlob(function(b){var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove()},"image/png")}
+</script>
+</body>
+</html>
